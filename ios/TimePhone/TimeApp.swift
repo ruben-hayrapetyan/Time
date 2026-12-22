@@ -22,19 +22,19 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         ZStack {
-            Backdrop(locked: model.lock != nil)
+            Backdrop(locked: !model.locks.isEmpty)
             Group {
                 if !model.authorized {
                     OnboardingView()
-                } else if model.lock != nil {
-                    LockedView()
+                } else if !model.locks.isEmpty {
+                    LocksView()
                 } else {
                     IdleView()
                 }
             }
             .transition(.opacity.combined(with: .scale(scale: 0.98)))
         }
-        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: model.lock != nil)
+        .animation(.spring(response: 0.5, dampingFraction: 0.85), value: model.locks.isEmpty)
         .animation(.easeInOut, value: model.authorized)
         .onChange(of: phase) { _, p in if p == .active { model.refresh() } }
         .alert("Time", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {

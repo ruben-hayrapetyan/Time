@@ -20,18 +20,18 @@ final class AppModel {
     init() {
         state = Engine.reconcile()
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+        // A lock carried over from 1.0.x needs its own end scheduled.
+        Engine.scheduleAll(state, onlyMissing: true)
     }
 
-    var lock: Lock? { state.lock }
+    var locks: [Lock] { state.locks }
+    func lock(_ id: UUID) -> Lock? { state.locks.first { $0.id == id } }
 
     /// Run when the app comes forward: catch up on anything the monitor may have missed.
     func refresh() {
         state = Engine.reconcile()
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
-        if let l = state.lock {
-            try? Engine.scheduleEnd(l)
-            if let at = l.emergency?.unlockAt { try? Engine.scheduleEmergency(at: at) }
-        }
+        Engine.scheduleAll(state)
     }
 
     func requestAccess() async {
@@ -43,74 +43,81 @@ final class AppModel {
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
     }
 
-    /// What the app picker should start from: the running lock, or the next lock's picks.
-    var pickerStart: FamilyActivitySelection { state.lock?.selection ?? state.selection }
-
-    /// During a lock the picker can only add: anything unticked stays locked.
-    func pick(_ sel: FamilyActivitySelection) {
+    /// The idle screen's picks for the next lock.
+    func pickNext(_ sel: FamilyActivitySelection) {
         var s = Engine.load()
-        if var l = s.lock {
-            l.apps.formUnion(sel.applicationTokens)
-            l.categories.formUnion(sel.categoryTokens)
-            l.webDomains.formUnion(sel.webDomainTokens)
-            if l.apps.count > Config.maxApps {
-                message = "iOS can lock at most \(Config.maxApps) apps at once. Pick a category to cover more."
-                return
-            }
-            s.lock = l
-            s.selection = l.selection
-        } else {
-            s.selection = sel
-        }
+        s.selection = sel
         commit(s)
     }
 
-    func startLock(for length: TimeInterval) {
+    /// Adds picks to a running lock. The picker can only add: anything unticked stays locked.
+    func add(_ sel: FamilyActivitySelection, to id: UUID) {
         var s = Engine.load()
-        guard s.lock == nil else { return }
-        let sel = s.selection
-        guard sel.itemCount > 0 else { return fail("Pick at least one app first.") }
+        guard let i = s.locks.firstIndex(where: { $0.id == id }) else { return }
+        var l = s.locks[i]
+        l.apps.formUnion(sel.applicationTokens)
+        l.categories.formUnion(sel.categoryTokens)
+        l.webDomains.formUnion(sel.webDomainTokens)
+        if l.apps.count > Config.maxApps {
+            return fail("iOS can lock at most \(Config.maxApps) apps in one lock. Pick a category, or start another lock.")
+        }
+        s.locks[i] = l
+        commit(s)
+    }
+
+    /// Starts a new lock with its own timer, alongside any that are running.
+    @discardableResult
+    func startLock(_ sel: FamilyActivitySelection, for length: TimeInterval) -> Bool {
+        var s = Engine.load()
+        guard sel.itemCount > 0 else { fail("Pick at least one app first."); return false }
         guard sel.applicationTokens.count <= Config.maxApps else {
-            return fail("iOS can lock at most \(Config.maxApps) apps at once. Pick a category to cover more.")
+            fail("iOS can lock at most \(Config.maxApps) apps in one lock. Pick a category to cover more.")
+            return false
+        }
+        guard s.locks.count < Config.maxLocks else {
+            fail("Up to \(Config.maxLocks) locks can run at once. Add apps to one that's running instead.")
+            return false
         }
         let now = Date()
         let length = min(max(length, Config.minLock), Config.maxLock)
         let l = Lock(startedAt: now, endsAt: now.addingTimeInterval(length),
                      apps: sel.applicationTokens, categories: sel.categoryTokens, webDomains: sel.webDomainTokens)
-        s.lock = l
+        s.locks.append(l)
         commit(s)
         do { try Engine.scheduleEnd(l) } catch {
             message = "Locked, but iOS wouldn't schedule the unlock (\(error.localizedDescription)). Open Time after the timer ends to unlock."
         }
+        return true
     }
 
-    /// Adds time, never past 7 days from now.
-    func extend(by t: TimeInterval) {
+    /// Adds time to one lock, never past 7 days from now.
+    func extend(_ id: UUID, by t: TimeInterval) {
         var s = Engine.load()
-        guard var l = s.lock else { return }
+        guard let i = s.locks.firstIndex(where: { $0.id == id }) else { return }
         let cap = Date().addingTimeInterval(Config.maxLock)
-        guard l.endsAt < cap else { return fail("A lock can't run more than 7 days ahead.") }
-        l.endsAt = min(l.endsAt.addingTimeInterval(t), cap)
-        s.lock = l
+        guard s.locks[i].endsAt < cap else { return fail("A lock can't run more than 7 days ahead.") }
+        s.locks[i].endsAt = min(s.locks[i].endsAt.addingTimeInterval(t), cap)
+        let l = s.locks[i]
         commit(s)
         try? Engine.scheduleEnd(l)
     }
 
-    // MARK: Emergency unlock
+    // MARK: Emergency unlock (one at a time, across all locks)
 
-    func emergencyStart(_ target: Target) {
+    func emergencyStart(_ id: UUID, _ target: Target) {
         var s = Engine.load()
-        guard var l = s.lock else { return }
-        if l.emergency?.unlockAt != nil { return fail("An emergency unlock is already counting down.") }
-        l.emergency = Emergency(target: target, challenge: Passage.make(), issuedAt: Date())
-        s.lock = l
+        if s.emergencyLock?.emergency?.unlockAt != nil { return fail("An emergency unlock is already counting down.") }
+        guard let i = s.locks.firstIndex(where: { $0.id == id }) else { return }
+        for j in s.locks.indices { s.locks[j].emergency = nil }
+        s.locks[i].emergency = Emergency(target: target, challenge: Passage.make(), issuedAt: Date())
         commit(s)
     }
 
     func emergencySubmit(_ text: String) {
         emergencyError = nil
         var s = Engine.load()
-        guard var l = s.lock, var e = l.emergency, let challenge = e.challenge else { return }
+        guard let i = s.locks.firstIndex(where: { $0.emergency?.challenge != nil }),
+              var e = s.locks[i].emergency, let challenge = e.challenge else { return }
         guard Passage.normalize(text) == Passage.normalize(challenge) else {
             return emergencyFail("That doesn't match the passage exactly.")
         }
@@ -121,8 +128,7 @@ final class AppModel {
         let at = Date().addingTimeInterval(Config.emergencyCooldown)
         e.challenge = nil
         e.unlockAt = at
-        l.emergency = e
-        s.lock = l
+        s.locks[i].emergency = e
         commit(s)
         do { try Engine.scheduleEmergency(at: at) } catch {
             message = "Accepted, but iOS wouldn't schedule it. Open Time once the wait is over to finish."
@@ -131,18 +137,15 @@ final class AppModel {
 
     func emergencyCancel() {
         var s = Engine.load()
-        guard var l = s.lock else { return }
-        l.emergency = nil
-        s.lock = l
+        for i in s.locks.indices { s.locks[i].emergency = nil }
         commit(s)
         DeviceActivityCenter().stopMonitoring([Engine.emergencyActivity])
     }
 
     /// Called each second by the views, so an ending lock or cooldown takes effect on screen.
     func tick() {
-        guard let l = state.lock else { return }
         let now = Date()
-        if now >= l.endsAt || (l.emergency?.unlockAt.map { now >= $0 } ?? false) {
+        if state.locks.contains(where: { now >= $0.endsAt || ($0.emergency?.unlockAt.map { now >= $0 } ?? false) }) {
             state = Engine.reconcile()
         }
     }
@@ -150,7 +153,7 @@ final class AppModel {
     private func commit(_ s: State) {
         Engine.save(s)
         Engine.enforce(s)
-        state = s
+        state = Engine.load()
     }
 
     private func fail(_ m: String) { message = m }

@@ -58,6 +58,8 @@ html, body { width: 440px; height: 956px; overflow: hidden; position: relative; 
 .foot { font-size: 13px; color: var(--faint); text-align: center; line-height: 1.35; padding: 0 12px; }
 .primary { height: 56px; border-radius: 99px; background: var(--fill); color: var(--ink); font: 600 17px SFR;
   display: grid; place-items: center; box-shadow: 0 6px 16px rgba(217,173,92,.35); }
+.newlock { height: 56px; border-radius: 20px; border: 1px dashed rgba(217,173,92,.45); display: flex; align-items: center;
+  justify-content: center; gap: 8px; font: 600 17px SFR; color: var(--brassL); }
 .link { text-align: center; font-size: 15px; font-weight: 500; color: var(--faint); padding-top: 6px; }
 </style></head>
 <body>
@@ -91,6 +93,8 @@ const TOKENS = [
   ['ring', '#8c5be6', '#5d36b8'], ['star', '#2fb57a', '#1d8655'], ['wave', '#f06aa0', '#c43f74'],
   ['rocket', '#6e7378', '#4a4e52'],
 ];
+const mini = i => { const [g, a, b] = TOKENS[i];
+  return `<i style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(160deg,${a},${b})"><svg width="20" height="20" viewBox="0 0 24 24">${GLYPH[g]}</svg></i>`; };
 const tokens = n => `<div class="icons6">${TOKENS.slice(0, n).map(([g, a, b]) =>
   `<div class="tok"><i style="background:linear-gradient(160deg,${a},${b})"><svg width="24" height="24" viewBox="0 0 24 24">${GLYPH[g]}</svg></i></div>`).join('')}</div>`;
 
@@ -120,10 +124,10 @@ function dial(size, progress, glowing, center) {
 
 const S = {
   // A lock running: 1 day, 14h 23m left.
-  locked: () => `<div class="screen locked"><div class="backdrop"></div><div class="content">
+  locked: () => `<div class="screen locked"><div class="backdrop"></div><div class="content" style="gap:18px">
     <div class="header"><div><div class="title">Locked</div><div class="sub">Unlocks tomorrow at 7:15 AM</div></div>
       <div class="round on">${ICON.lock('var(--ink)')}</div></div>
-    ${dial(300, (14 * 3600 + 23 * 60 + 7) / 86400, true, `
+    ${dial(272, (14 * 3600 + 23 * 60 + 7) / 86400, true, `
       <div class="label">Time left</div>
       <div class="r" style="font-weight:700;font-size:46px;font-variant-numeric:tabular-nums;margin:6px 0">14:23:07</div>
       <div style="font-size:13px;font-weight:500;color:var(--soft)">of 1d</div>`)}
@@ -132,8 +136,38 @@ const S = {
     <div class="card"><div class="label">Add time</div>
       <div class="chips"><span class="chip">+30m</span><span class="chip">+1h</span><span class="chip">+4h</span><span class="chip">+1d</span></div>
       <div style="font-size:13px;color:var(--faint)">You can always add time. You can't take it away.</div></div>
-    <div class="link">Emergency unlock</div>
+    <div class="newlock">${ICON.plus('var(--brassL)')}New lock</div>
+    <div class="link" style="padding-top:0">Emergency unlock</div>
   </div></div>`,
+
+  // Several locks at once, each with its own timer (LocksView.swift).
+  locks: () => {
+    const ring = (p, icon) => { const r = 28, c = 2 * Math.PI * r;
+      return `<svg width="68" height="68" viewBox="0 0 68 68" style="flex:none;overflow:visible">
+        <circle cx="34" cy="34" r="${r}" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="4.5"/>
+        <circle cx="34" cy="34" r="${r}" fill="none" stroke="rgba(217,173,92,.6)" stroke-width="5" stroke-dasharray="${p * c} ${c}" stroke-linecap="round" transform="rotate(-90 34 34)" style="filter:blur(4px)"/>
+        <circle cx="34" cy="34" r="${r}" fill="none" stroke="url(#rf)" stroke-width="4.5" stroke-dasharray="${p * c} ${c}" stroke-linecap="round" transform="rotate(-90 34 34)"/>
+        <g transform="translate(25.5 24)">${icon}</g></svg>`; };
+    const card = (left, ends, p, names, picks, summary) => `<div class="card" style="gap:12px">
+      <div style="display:flex;gap:16px;align-items:center">${ring(p, ICON.lock('var(--brass)'))}
+        <div style="flex:1;min-width:0"><div class="r" style="font-weight:700;font-size:28px;font-variant-numeric:tabular-nums">${left}</div>
+          <div style="font-size:14px;color:var(--soft)">ends ${ends}</div>
+          <div class="r" style="font-weight:600;font-size:16px;margin-top:5px">${names}</div></div>
+        <svg width="9" height="15" viewBox="0 0 9 15"><path d="M1.5 1.5l6 6-6 6" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div class="row"><div style="display:flex;gap:6px">${picks.map(i => mini(i)).join('')}</div>
+        <span style="font-size:13px;color:var(--faint)">${summary}</span></div></div>`;
+    return `<div class="screen locked"><div class="backdrop"></div>
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="rf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(245,219,158)"/><stop offset=".5" stop-color="rgb(217,173,92)"/><stop offset="1" stop-color="rgb(158,117,51)"/></linearGradient></defs></svg>
+    <div class="content" style="gap:16px">
+      <div class="header" style="margin-bottom:6px"><div><div class="title">Locked</div><div class="sub">3 locks · next unlock today at 6:00 PM</div></div>
+        <div class="round on">${ICON.lock('var(--ink)')}</div></div>
+      ${card('8:18:52', 'today at 6:00 PM', .69, 'Video, Games', [0, 6], '2 apps')}
+      ${card('2d 11:04:30', 'Friday at 8:45 PM', .83, 'Chat, Photos +1', [1, 3, 5], '3 apps')}
+      ${card('6d 22:30:11', 'next Monday at 8:11 AM', .99, 'Social Networking', [2], '1 category')}
+      <div class="newlock">${ICON.plus('var(--brassL)')}New lock</div>
+      <div class="foot" style="margin-top:4px">Each lock can only get longer. An app in two locks stays locked until the later one ends.</div>
+    </div></div>`;
+  },
 
   // Ready to lock: 1 day picked, 7 items chosen.
   idle: () => `<div class="screen"><div class="backdrop"></div><div class="content">
@@ -147,7 +181,7 @@ const S = {
     <div class="card"><div class="row"><div><div class="label">To lock</div><div class="big">6 apps · 1 category</div></div>
       <div class="pill">Edit</div></div>${tokens(7)}</div>
     <div class="hold">${ICON.lock('var(--brassL)')}Hold to lock for 1d</div>
-    <div class="foot">Until the timer ends, locked apps won't open, apps can't be deleted, and the clock stays automatic.</div>
+    <div class="foot">Until the timer ends, locked apps won't open and the clock stays automatic.</div>
   </div></div>`,
 
   // What a locked app shows (ShieldExtension.swift).
@@ -202,5 +236,9 @@ const S = {
   },
 };
 $('#root').innerHTML = S[location.hash.slice(1) || 'locked']();
+// ?w=402 renders the 6.3" size: the same 440x956 layout, scaled down to fit.
+const w = +new URLSearchParams(location.search).get('w');
+if (w) { const z = w / 440; Object.assign(document.documentElement.style, { width: w + 'px', height: Math.round(956 * z) + 'px', overflow: 'hidden' });
+  document.body.style.zoom = z; }
 </script>
 </body></html>

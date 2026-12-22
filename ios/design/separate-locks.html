@@ -1,0 +1,359 @@
+<!doctype html>
+<!-- Proposal: separate locks with their own timers in the iPhone app. Screens are drawn in the
+     same style as screenshots/mock.html (Theme, Dial, cards, chips). Open in a browser. -->
+<html><head><meta charset="utf-8">
+<title>Time: separate locks (proposal)</title>
+<style>
+@font-face { font-family: SFR; src: local("SF Pro Rounded"), url("file:///System/Library/Fonts/SFNSRounded.ttf"); font-weight: 100 1000; }
+@font-face { font-family: SF; src: local("SF Pro Text"), url("file:///System/Library/Fonts/SFNS.ttf"); font-weight: 100 1000; }
+:root {
+  --enamel: rgb(19,38,31); --deep: rgb(7,14,11); --brass: rgb(217,173,92);
+  --brassL: rgb(245,219,158); --brassD: rgb(158,117,51); --ink: rgb(15,20,18);
+  --soft: rgba(255,255,255,.6); --faint: rgba(255,255,255,.35); --line: rgba(255,255,255,.09);
+  --alarm: rgb(235,115,89);
+  --fill: linear-gradient(135deg, var(--brassL), var(--brass), var(--brassD));
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0b0f0d; color: #e9ece9; font: 16px/1.55 SF, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.doc { max-width: 1240px; margin: 0 auto; padding: 56px 32px 96px; }
+h1 { font: 700 40px/1.15 SFR, SF, system-ui; letter-spacing: .2px; }
+h2 { font: 700 26px/1.2 SFR, SF, system-ui; margin: 64px 0 14px; }
+h3 { font: 600 17px SFR, SF, system-ui; margin-bottom: 6px; color: #fff; }
+p, li { color: rgba(233,236,233,.78); max-width: 760px; }
+p + p { margin-top: 10px; }
+ul, ol { padding-left: 22px; margin-top: 8px; }
+li + li { margin-top: 6px; }
+b, strong { color: #fff; font-weight: 600; }
+code { font: 13.5px SFMono-Regular, ui-monospace, Menlo, monospace; background: rgba(255,255,255,.07); padding: 1px 6px; border-radius: 5px; color: var(--brassL); }
+.lede { font-size: 19px; color: rgba(233,236,233,.85); margin-top: 14px; max-width: 780px; }
+.kicker { font: 600 12px SF; letter-spacing: 1.6px; text-transform: uppercase; color: var(--brass); margin-bottom: 10px; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.summary div { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+.summary p { font-size: 15px; }
+
+/* Screen strip */
+.strip { display: flex; flex-wrap: wrap; gap: 48px 56px; padding: 14px 12px 24px; margin-top: 22px; }
+figure { flex: none; width: 330px; }
+figcaption { margin-top: 14px; font-size: 14.5px; color: rgba(233,236,233,.72); line-height: 1.45; }
+figcaption .ft { display: block; font: 600 15px SFR, SF; color: #fff; margin-bottom: 3px; }
+.tag { display: inline-block; font: 600 11px SF; letter-spacing: 1px; text-transform: uppercase; padding: 3px 8px; border-radius: 99px; margin-bottom: 8px; }
+.tag.same { background: rgba(255,255,255,.08); color: var(--soft); }
+.tag.new { background: rgba(217,173,92,.18); color: var(--brassL); }
+.tag.changed { background: rgba(110,190,160,.16); color: rgb(150,215,190); }
+
+/* Phone */
+.phone { position: relative; width: 330px; height: 714px; border-radius: 46px; overflow: hidden; background: #000;
+  box-shadow: 0 0 0 9px #1b1f1d, 0 0 0 10px #2b302d, 0 30px 60px rgba(0,0,0,.5); color: #fff; font-family: SF; }
+.phone .screen { position: absolute; inset: 0; overflow: hidden; }
+.backdrop { position: absolute; inset: 0;
+  background:
+    radial-gradient(circle 300px at 10% 100%, rgba(51,115,97,.25), transparent),
+    radial-gradient(circle var(--glowR, 290px) at 50% 22%, rgba(217,173,92,var(--glow,.1)), transparent),
+    linear-gradient(var(--enamel), var(--deep)); }
+.locked .backdrop { --glow: .26; --glowR: 320px; }
+.content { position: absolute; top: 46px; left: 0; right: 0; bottom: 0; padding: 14px 16px 30px; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.statusbar { position: absolute; top: 0; left: 0; right: 0; height: 46px; display: flex; align-items: center;
+  justify-content: space-between; padding: 6px 28px 0 40px; font: 600 14px SF; z-index: 5; }
+.island { position: absolute; top: 10px; left: 50%; width: 92px; height: 27px; margin-left: -46px; border-radius: 20px; background: #000; z-index: 6; }
+.homebar { position: absolute; bottom: 7px; left: 50%; width: 110px; height: 4px; margin-left: -55px; border-radius: 3px; background: #fff; z-index: 5; }
+.r { font-family: SFR; }
+.header { display: flex; align-items: center; justify-content: space-between; }
+.title { font: 700 27px SFR; letter-spacing: .2px; }
+.sub { font-size: 12.5px; color: var(--soft); margin-top: 1px; }
+.round { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.07); flex: none; }
+.round.on { background: var(--fill); box-shadow: 0 0 10px rgba(217,173,92,.5); }
+.dialwrap { display: flex; justify-content: center; }
+.dial { position: relative; }
+.dial > svg { position: absolute; inset: 0; }
+.dial .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.label { font: 600 10px SF; letter-spacing: 1.2px; color: var(--faint); text-transform: uppercase; }
+.card { border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 11px;
+  background: rgba(255,255,255,.065); border: 1px solid var(--line); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.big { font: 600 14px SFR; margin-top: 3px; }
+.pill { font: 600 12.5px SFR; color: var(--brass); background: rgba(217,173,92,.15); border-radius: 99px; padding: 6px 12px; display: flex; gap: 5px; align-items: center; white-space: nowrap; }
+.chips { display: flex; gap: 6px; }
+.chip { font: 600 12.5px SFR; padding: 7px 12px; border-radius: 99px; background: rgba(255,255,255,.07); border: 1px solid var(--line); white-space: nowrap; }
+.chip.sel { background: var(--fill); color: var(--ink); border-color: transparent; }
+.icons { display: flex; gap: 7px; flex-wrap: wrap; }
+.tok { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.06); display: grid; place-items: center; flex: none; }
+.tok i { width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; }
+.tok.s { width: 24px; height: 24px; border-radius: 7px; background: none; }
+.tok.s i { width: 22px; height: 22px; border-radius: 6px; }
+.hold { height: 52px; border-radius: 99px; background: rgba(217,173,92,.14); border: 1px solid rgba(217,173,92,.45);
+  display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px SFR; color: var(--brassL);
+  box-shadow: 0 0 20px rgba(217,173,92,.15); }
+.foot { font-size: 11px; color: var(--faint); text-align: center; line-height: 1.35; padding: 0 8px; }
+.link { text-align: center; font-size: 12.5px; font-weight: 500; color: var(--faint); }
+.newlock { height: 48px; border-radius: 18px; border: 1px dashed rgba(217,173,92,.45); display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px SFR; color: var(--brassL); }
+.lockcard { display: flex; gap: 12px; align-items: center; }
+.lockcard .meta { flex: 1; min-width: 0; }
+.lockcard .t { font: 700 20px SFR; font-variant-numeric: tabular-nums; letter-spacing: .2px; }
+.lockcard .w { font-size: 11.5px; color: var(--soft); margin-top: 1px; }
+.lockcard .names { font: 600 13px SFR; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chev { color: var(--faint); font: 400 20px SF; }
+.back { display: flex; align-items: center; gap: 4px; color: var(--brass); font: 500 14px SF; }
+.sheet { position: absolute; top: 40px; left: 0; right: 0; bottom: 0; background: linear-gradient(var(--enamel), var(--deep)); border-radius: 30px 30px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.6); }
+.grab { width: 30px; height: 4px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 6px auto 0; }
+.sheethead { position: relative; height: 40px; display: flex; align-items: center; justify-content: center; font: 600 14px SF; }
+.sheethead span { position: absolute; left: 16px; font-weight: 400; color: var(--brass); }
+.note { display: flex; gap: 10px; align-items: flex-start; font-size: 11.5px; color: var(--soft); line-height: 1.4; }
+.note i { flex: none; width: 18px; height: 18px; border-radius: 50%; background: rgba(217,173,92,.15); color: var(--brass); font: 700 11px SF; display: grid; place-items: center; font-style: normal; margin-top: 1px; }
+
+/* Tables and code */
+table { border-collapse: collapse; margin-top: 14px; width: 100%; max-width: 980px; font-size: 14.5px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 11.5px SF; letter-spacing: 1px; text-transform: uppercase; color: var(--faint); }
+td { color: rgba(233,236,233,.8); }
+td:first-child { color: #fff; font-weight: 600; white-space: nowrap; }
+pre { margin-top: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; font: 13px/1.6 SFMono-Regular, ui-monospace, Menlo, monospace; color: rgba(233,236,233,.88); overflow-x: auto; max-width: 860px; }
+pre .c { color: rgba(233,236,233,.4); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; max-width: 1060px; }
+.box { background: rgba(255,255,255,.035); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; }
+.box.pick { border-color: rgba(217,173,92,.45); background: rgba(217,173,92,.06); }
+.box p { font-size: 15px; }
+.verdict { font: 600 12px SF; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.box.pick .verdict { color: var(--brass); } .box .verdict { color: var(--faint); }
+.q li { color: rgba(233,236,233,.85); }
+@media (max-width: 900px) { .summary, .two { grid-template-columns: 1fr; } }
+</style></head>
+<body><div class="doc">
+
+<div class="kicker">Proposal · Time for iPhone</div>
+<h1>Separate locks, each with its own timer</h1>
+<p class="lede">Today Time runs one lock: every picked app shares one timer. With this change you can run several
+locks at once, for example social apps for 5 days and YouTube until 6 PM. Each lock keeps the rules you have now.
+Nothing changes until a second lock starts, so the app stays as simple as it is.</p>
+
+<div class="summary">
+  <div><h3>Nothing new to learn</h3><p>With no lock, or one lock, the screens are the ones you use now. The only addition is a “New lock” button under a running lock.</p></div>
+  <div><h3>Each lock follows today's rules</h3><p>Each lock has its own length, can only get longer, can have apps added but never removed, and has its own emergency unlock.</p></div>
+  <div><h3>Your running lock carries over</h3><p>The update turns today's lock into the first entry of the new list, with the same apps, timer and end time.</p></div>
+</div>
+
+<h2>The screens</h2>
+<p>Labels show which screens stay the same, which change and which are new.</p>
+<div class="strip" id="strip"></div>
+
+<h2>How it behaves</h2>
+<table>
+  <tr><th>Situation</th><th>What happens</th></tr>
+  <tr><td>Nothing locked</td><td>The idle screen you have now. “Hold to lock” starts lock #1.</td></tr>
+  <tr><td>One lock running</td><td>The locked screen you have now, with a <b>New lock</b> button under “Add time”. The button opens the same picker and length chips as the idle screen, in a sheet.</td></tr>
+  <tr><td>Two or more running</td><td>The home screen becomes a list of locks. Each card shows a small dial, the time left, when it ends and its apps. Tapping a card opens today's locked screen for that lock alone, where you can add apps, add time or start an emergency unlock.</td></tr>
+  <tr><td>An app is in two locks</td><td>It stays locked until the <b>later</b> one ends. Its shield shows that later time. The picker can't hide apps that are already locked, so the new-lock sheet explains this in a short note.</td></tr>
+  <tr><td>A lock ends</td><td>Its card disappears. When one lock is left, the screen goes back to today's single-lock layout.</td></tr>
+  <tr><td>Emergency unlock</td><td>It opens from inside a lock and targets one app in that lock, or the whole lock. Only one unlock can count down at a time, which matches the rule you have now. If the app is also in another lock, that lock keeps it locked, and the sheet says so before you start typing.</td></tr>
+  <tr><td>Limits</td><td>Up to 10 locks running at once. Each lock can hold 50 apps, the limit iOS sets per lock. Today the 50-app limit applies to everything locked combined. Each lock can still run up to 7 days.</td></tr>
+</table>
+
+<h2>Two ways to build it</h2>
+<div class="two">
+  <div class="box pick"><div class="verdict">Recommended</div><h3>A. Each lock is a card</h3>
+    <p>A lock is a group of apps with one timer, the same as now, and you can run several. The screens for one lock don't change, and a list appears only when a second lock starts.</p>
+    <p>This fits how people use it (“social apps for the week, games until Friday”) and keeps every rule you have now.</p></div>
+  <div class="box"><div class="verdict">Considered, not recommended</div><h3>B. A timer on every app</h3>
+    <p>There's still one lock, but tapping an app's icon lets you give it its own end time.</p>
+    <p>On a phone this is fiddly: setting 8 apps means 8 small time pickers. The one-dial screen would also stop matching reality, because there'd be no single “time left”. Option A can do the same thing anyway: make a one-app lock.</p></div>
+</div>
+
+<h2>Under the hood</h2>
+<p>About a day's work. The DeviceActivity extension and the shield extension stay as they are. Most of the change is in <code>Shared/Engine.swift</code> and a new list view.</p>
+<ol>
+  <li><b>State:</b> <code>State.lock: Lock?</code> becomes <code>locks: [Lock]</code>, and each <code>Lock</code> gets an <code>id</code>. The data moves to a new key, <code>state.v2</code>. On first launch, the update copies the lock from <code>state.v1</code> into the list, so a running timer isn't lost. The old key is left in place, so the app could be rolled back.</li>
+  <li><b>Shields:</b> each lock gets its own <code>ManagedSettingsStore(named: "time.lock.&lt;id&gt;")</code>. iOS merges the stores and keeps whatever is strictest, so an app in two locks stays shielded until both have ended. Ending a lock clears only its own store, which is also why each lock gets its own 50-app limit.</li>
+  <li><b>Timers:</b> there's still one DeviceActivity schedule, always set to the <b>next</b> moment something ends. When it fires, the monitor runs <code>reconcile()</code>, which ends any expired locks and schedules the next end. This stays well under the iOS limit on how many schedules an app can monitor.</li>
+  <li><b>Shield text:</b> the shield extension looks up the app's token in every lock and shows the latest end time.</li>
+  <li><b>Cleanup:</b> on every launch, any <code>time.lock.*</code> store with no matching lock is cleared, so a crash can't leave an app locked forever.</li>
+</ol>
+<pre><span class="c">// Shared/Engine.swift (sketch)</span>
+struct Lock: Codable, Identifiable { let id: UUID; var startedAt, endsAt: Date; var apps, categories, webDomains, emergency… }
+struct State: Codable { var selection = FamilyActivitySelection(); var locks: [Lock] = [] }
+
+static func store(_ id: UUID) -> ManagedSettingsStore { .init(named: .init("time.lock.\(id)")) }
+
+static func enforce(_ s: State) {
+    for l in s.locks { apply(l, to: store(l.id)) }     <span class="c">// same shield code as today, once per lock</span>
+    clearStores(except: s.locks.map(\.id))
+}
+static func reconcile(now: Date = .now) -> State {
+    var s = load()
+    s.locks = s.locks.compactMap { finishEmergency($0, now) }.filter { !$0.isEmpty &amp;&amp; now &lt; $0.endsAt }
+    save(s); enforce(s)
+    try? scheduleEnd(at: s.locks.map(\.endsAt).min())  <span class="c">// one schedule, always the next end</span>
+    return s
+}</pre>
+
+<h2>Questions for you</h2>
+<ul class="q">
+  <li><b>Names:</b> should locks have names you type, like “Social” or “Games”? The proposal names them automatically from their apps (“Instagram, TikTok +1”), so making a lock takes no extra step.</li>
+  <li><b>Picking:</b> when starting a new lock, should the picker start empty or with the last lock's apps? The proposal starts it empty.</li>
+  <li><b>Websites:</b> should the Mac website blocker work the same way, with separate locks for separate sites?</li>
+</ul>
+
+</div>
+
+<script>
+const ICON = {
+  lock: (c, w = 14) => `<svg width="${w}" height="${w * 19 / 17}" viewBox="0 0 17 19"><rect x="1" y="8" width="15" height="11" rx="3" fill="${c}"/><path d="M4.5 8.5V5.5a4 4 0 0 1 8 0v3" fill="none" stroke="${c}" stroke-width="2.4"/></svg>`,
+  open: c => `<svg width="15" height="16" viewBox="0 0 18 19"><rect x="1" y="8" width="13" height="11" rx="3" fill="${c}"/><path d="M10 8.5V5.5a3.8 3.8 0 0 1 7.6 0V7" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  plus: (c, w = 11) => `<svg width="${w}" height="${w}" viewBox="0 0 13 13"><path d="M6.5 1v11M1 6.5h11" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+};
+const GLYPH = {
+  play: '<path d="M10 7l9 5.5-9 5.5z" fill="#fff"/>',
+  bubble: '<path d="M5 8a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-4 3v-3a3 3 0 0 1-2-3z" fill="#fff"/>',
+  grid: '<rect x="6" y="6" width="5" height="5" rx="1" fill="#fff"/><rect x="13" y="6" width="5" height="5" rx="1" fill="#fff" opacity=".6"/><rect x="6" y="13" width="5" height="5" rx="1" fill="#fff" opacity=".6"/><rect x="13" y="13" width="5" height="5" rx="1" fill="#fff"/>',
+  ring: '<circle cx="12" cy="12" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="12" cy="12" r="2" fill="#fff"/>',
+  star: '<path d="M12 4.5l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.8l5-.7z" fill="#fff"/>',
+  wave: '<path d="M4 14c2.5-5 5-5 8 0s5.5 5 8 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>',
+  rocket: '<path d="M12 3.5c3 2 4.5 5 4.5 8.5l-1.5 3h-6L7.5 12c0-3.5 1.5-6.5 4.5-8.5z" fill="#fff"/><circle cx="12" cy="10" r="1.6" fill="#555"/><path d="M10 16.5h4l-2 3.5z" fill="#fff" opacity=".7"/>',
+  globe: '<circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2"/><path d="M5 12h14M12 5c-3 3.5-3 10.5 0 14M12 5c3 3.5 3 10.5 0 14" fill="none" stroke="#fff" stroke-width="1.6"/>',
+};
+const APP = {
+  bubble: ['#4b8df0', '#2a5fc4'], ring: ['#8c5be6', '#5d36b8'], wave: ['#f06aa0', '#c43f74'], star: ['#2fb57a', '#1d8655'],
+  play: ['#e0523f', '#b8322a'], grid: ['#f2a33a', '#d0701f'], rocket: ['#6e7378', '#4a4e52'], globe: ['#3aa6b8', '#24788a'],
+};
+const tok = (g, small) => `<div class="tok${small ? ' s' : ''}"><i style="background:linear-gradient(160deg,${APP[g][0]},${APP[g][1]})"><svg width="${small ? 15 : 18}" height="${small ? 15 : 18}" viewBox="0 0 24 24">${GLYPH[g]}</svg></i></div>`;
+const icons = (gs, small) => `<div class="icons" style="${small ? 'gap:4px' : ''}">${gs.map(g => tok(g, small)).join('')}</div>`;
+
+let gid = 0;
+function dial(size, progress, glowing, center, ticks = true) {
+  const id = ++gid, c = size / 2, r = size / 2;
+  let t = '';
+  if (ticks) for (let i = 0; i < 120; i++) {
+    const f = i / 120, a = f * 2 * Math.PI - Math.PI / 2, major = i % 10 === 0;
+    const o = r - 2, inn = r - (major ? 13 : 7), lit = f < progress;
+    const col = lit ? `rgba(217,173,92,${major ? 1 : .75})` : `rgba(255,255,255,${major ? .28 : .12})`;
+    t += `<line x1="${c + o * Math.cos(a)}" y1="${c + o * Math.sin(a)}" x2="${c + inn * Math.cos(a)}" y2="${c + inn * Math.sin(a)}" stroke="${col}" stroke-width="${major ? 2 : 1.2}" stroke-linecap="round"/>`;
+  }
+  const ar = ticks ? r - 21 : r - 4, sw = ticks ? 4.5 : 4, circ = 2 * Math.PI * ar, len = Math.max(.002, progress) * circ;
+  return `<div class="dialwrap"><div class="dial" style="width:${size}px;height:${size}px">
+  <svg width="${size}" height="${size}" style="overflow:visible">
+    <defs><radialGradient id="face${id}"><stop offset="0" stop-color="rgba(255,255,255,.07)"/><stop offset="1" stop-color="rgba(255,255,255,.01)"/></radialGradient>
+    <linearGradient id="bf${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="rgb(245,219,158)"/><stop offset=".5" stop-color="rgb(217,173,92)"/><stop offset="1" stop-color="rgb(158,117,51)"/></linearGradient>
+    <filter id="glow${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${glowing ? 5 : 2}"/></filter></defs>
+    <circle cx="${c}" cy="${c}" r="${ar}" fill="url(#face${id})" stroke="rgba(255,255,255,.09)" ${ticks ? '' : `stroke-width="${sw}"`}/>
+    ${t}
+    ${progress > 0 ? `<g transform="rotate(-90 ${c} ${c})">
+      <circle cx="${c}" cy="${c}" r="${ar}" fill="none" stroke="rgba(217,173,92,${glowing ? .7 : .25})" stroke-width="${sw + 1}" stroke-dasharray="${len} ${circ}" stroke-linecap="round" filter="url(#glow${id})"/>
+      <circle cx="${c}" cy="${c}" r="${ar}" fill="none" stroke="url(#bf${id})" stroke-width="${sw}" stroke-dasharray="${len} ${circ}" stroke-linecap="round"/></g>` : ''}
+  </svg><div class="center">${center}</div></div></div>`;
+}
+
+const chrome = `<div class="statusbar"><span>9:41</span><span style="display:flex;gap:5px;align-items:center">
+  <svg width="16" height="10" viewBox="0 0 19 12" fill="#fff"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10" y="3" width="3.2" height="9" rx="1"/><rect x="15" y="0" width="3.2" height="12" rx="1"/></svg>
+  <svg width="22" height="11" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="rgba(255,255,255,.4)"/><rect x="2" y="2" width="17" height="9" rx="2.5" fill="#fff"/></svg></span></div>
+  <div class="island"></div><div class="homebar"></div>`;
+const phone = (inner, cls = '') => `<div class="phone"><div class="screen ${cls}"><div class="backdrop"></div>${inner}</div>${chrome}</div>`;
+
+const SOCIAL = ['bubble', 'ring', 'wave'], VIDEO = ['play', 'globe'];
+const addTime = `<div class="card"><div class="label">Add time</div>
+  <div class="chips"><span class="chip">+30m</span><span class="chip">+1h</span><span class="chip">+4h</span><span class="chip">+1d</span></div>
+  <div style="font-size:11px;color:var(--faint)">You can always add time. You can't take it away.</div></div>`;
+
+function lockedBody({ back, title, sub, left, of, prog, names, what, gs, extra = '' }) {
+  return `<div class="content">
+    ${back ? `<div class="back" style="margin:-4px 0 -8px">‹ All locks</div>` : ''}
+    <div class="header"><div><div class="title">${title}</div><div class="sub">${sub}</div></div>
+      <div class="round on">${ICON.lock('var(--ink)')}</div></div>
+    ${dial(222, prog, true, `<div class="label">Time left</div>
+      <div class="r" style="font-weight:700;font-size:${left.includes('d') ? 27 : 34}px;font-variant-numeric:tabular-nums;margin:4px 0">${left}</div>
+      <div style="font-size:11px;font-weight:500;color:var(--soft)">of ${of}</div>`)}
+    <div class="card"><div class="row"><div><div class="label">Locked</div><div class="big">${what}</div></div>
+      <div class="pill">${ICON.plus('var(--brass)')}Add</div></div>${icons(gs)}</div>
+    ${addTime}
+    ${extra}
+    <div class="link">Emergency unlock</div>
+  </div>`;
+}
+
+function lockCard({ left, ends, prog, names, gs }) {
+  return `<div class="card"><div class="lockcard">
+    ${dial(58, prog, true, ICON.lock('var(--brass)', 13), false)}
+    <div class="meta"><div class="t">${left}</div><div class="w">ends ${ends}</div>
+      <div class="names">${names}</div></div>
+    <span class="chev">›</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between">${icons(gs, true)}
+      <span style="font-size:11px;color:var(--faint)">${gs.length} item${gs.length > 1 ? 's' : ''}</span></div></div>`;
+}
+
+const screens = [
+  {
+    tag: 'same', label: 'Unchanged', title: '1 · Nothing locked',
+    cap: "The screen you have now. Pick apps, pick a length, and hold to start your first lock.",
+    html: phone(`<div class="content">
+      <div class="header"><div><div class="title">Time</div><div class="sub">Ready when you are.</div></div>
+        <div class="round">${ICON.open('rgba(255,255,255,.6)')}</div></div>
+      ${dial(222, 5 * 86400 / (7 * 86400), false, `<div class="r" style="font-weight:700;font-size:42px">5d</div>
+        <div style="font-size:11px;font-weight:500;color:var(--soft);margin-top:3px">ends Sunday at 9:41 AM</div>`)}
+      <div style="margin:0 -16px;overflow:hidden"><div class="chips" style="padding:0 16px;transform:translateX(-150px)">
+        ${['15m','30m','1h','2h','4h','8h','1d','3d','5d','7d'].map(l => `<span class="chip ${l === '5d' ? 'sel' : ''}">${l}</span>`).join('')}</div></div>
+      <div class="card"><div class="row"><div><div class="label">To lock</div><div class="big">3 apps</div></div>
+        <div class="pill">Edit</div></div>${icons(SOCIAL)}</div>
+      <div class="hold">${ICON.lock('var(--brassL)')}Hold to lock for 5d</div>
+      <div class="foot">Until the timer ends, locked apps won't open and the clock stays automatic.</div>
+    </div>`),
+  },
+  {
+    tag: 'changed', label: 'One addition', title: '2 · One lock running',
+    cap: "Today's locked screen, with a <b>New lock</b> button below “Add time”. It starts a second lock with its own timer and leaves this one alone.",
+    html: phone(lockedBody({ title: 'Locked', sub: 'Unlocks Sunday at 9:41 AM', left: '4d 23:12:40', of: '5d', prog: (4 * 86400 + 23 * 3600) / (5 * 86400),
+      what: '3 apps', gs: SOCIAL,
+      extra: `<div class="newlock">${ICON.plus('var(--brassL)', 12)}New lock</div>` }), 'locked'),
+  },
+  {
+    tag: 'new', label: 'New', title: '3 · New lock sheet',
+    cap: "The idle screen's controls in a sheet: pick apps, pick a length, hold. The note covers the one surprise, an app that's already locked elsewhere.",
+    html: phone(`<div style="position:absolute;inset:0;filter:brightness(.45);transform:scale(.94) translateY(-10px);border-radius:36px;overflow:hidden">
+        <div class="backdrop" style="--glow:.26"></div></div>
+      <div class="sheet"><div class="grab"></div>
+        <div class="sheethead"><span>Cancel</span>New lock</div>
+        <div class="content" style="top:44px;gap:14px">
+          ${dial(178, 8 * 3600 / (7 * 86400), false, `<div class="r" style="font-weight:700;font-size:36px">8h</div>
+            <div style="font-size:10.5px;font-weight:500;color:var(--soft);margin-top:2px">ends today at 5:41 PM</div>`)}
+          <div style="margin:0 -16px;overflow:hidden"><div class="chips" style="padding:0 16px;transform:translateX(-62px)">
+            ${['15m','30m','1h','2h','4h','8h','1d','3d','7d'].map(l => `<span class="chip ${l === '8h' ? 'sel' : ''}">${l}</span>`).join('')}</div></div>
+          <div class="card"><div class="row"><div><div class="label">To lock</div><div class="big">1 app · 1 website</div></div>
+            <div class="pill">Edit</div></div>${icons(VIDEO)}</div>
+          <div class="note"><i>i</i><span>Apps already in another lock stay locked until that lock ends too.</span></div>
+          <div class="hold">${ICON.lock('var(--brassL)')}Hold to lock for 8h</div>
+        </div></div>`, 'locked'),
+  },
+  {
+    tag: 'new', label: 'New', title: '4 · Two or more locks',
+    cap: "Home becomes a list with one card per lock, sorted by which ends first. Each card shows its own countdown and apps. Tap a card to manage that lock.",
+    html: phone(`<div class="content">
+      <div class="header"><div><div class="title">Locked</div><div class="sub">2 locks · next unlock today at 5:41 PM</div></div>
+        <div class="round on">${ICON.lock('var(--ink)')}</div></div>
+      ${lockCard({ left: '7:59:58', ends: 'today at 5:41 PM', prog: (8 * 3600 - 2) / (8 * 3600), names: 'YouTube, youtube.com', gs: VIDEO })}
+      ${lockCard({ left: '4d 23:12:38', ends: 'Sunday at 9:41 AM', prog: (4 * 86400 + 23 * 3600) / (5 * 86400), names: 'Instagram, TikTok, Snapchat', gs: SOCIAL })}
+      <div class="newlock">${ICON.plus('var(--brassL)', 12)}New lock</div>
+      <div style="flex:1"></div>
+      <div class="foot">Each lock can only get longer. An app in two locks stays locked until the later one ends.</div>
+    </div>`, 'locked'),
+  },
+  {
+    tag: 'same', label: 'Unchanged, one lock', title: '5 · Inside one lock',
+    cap: "Tapping a card opens today's locked screen for that lock alone. Add apps, add time and emergency unlock all apply only to this lock.",
+    html: phone(lockedBody({ back: true, title: 'YouTube +1', sub: 'Unlocks today at 5:41 PM', left: '7:59:51', of: '8h', prog: (8 * 3600 - 9) / (8 * 3600),
+      what: '1 app · 1 website', gs: VIDEO }), 'locked'),
+  },
+  {
+    tag: 'changed', label: 'Text only', title: '6 · The shield',
+    cap: "For an app in several locks, the shield shows the <b>latest</b> end time. For an app in one lock, it looks the same as now.",
+    html: `<div class="phone"><div class="screen" style="background:rgba(13,28,23,.97)">
+      <div style="position:absolute;inset:0;background:radial-gradient(circle 280px at 50% 30%, rgba(217,173,92,.08), transparent)"></div>
+      <div style="position:absolute;top:220px;left:30px;right:30px;text-align:center">
+        <div style="margin-bottom:20px">${ICON.lock('rgb(217,173,92)', 40)}</div>
+        <div style="font:700 21px SF;margin-bottom:10px">Not right now</div>
+        <div style="font-size:14px;line-height:1.4;color:rgba(255,255,255,.65)">Locked by Time until Sunday at 9:41 AM.<br>It'll be here when the timer ends.</div>
+      </div>
+      <div style="position:absolute;bottom:50px;left:22px;right:22px;height:44px;border-radius:12px;background:var(--brass);color:rgb(13,28,23);display:grid;place-items:center;font:600 14px SF">Close</div>
+    </div>${chrome}</div>`,
+  },
+];
+
+document.getElementById('strip').innerHTML = screens.map(s =>
+  `<figure>${s.html}<figcaption><span class="tag ${s.tag}">${s.label}</span><b class="ft">${s.title}</b>${s.cap}</figcaption></figure>`).join('');
+</script>
+</body></html>

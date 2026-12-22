@@ -7,6 +7,7 @@ import SwiftUI
 struct EmergencyView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    var id: UUID
     @State private var target: Target = .everything
     @State private var typed = ""
     @State private var pasteWarning = false
@@ -16,7 +17,7 @@ struct EmergencyView: View {
         NavigationStack {
             ZStack {
                 Backdrop(locked: true)
-                if let l = model.lock {
+                if let l = model.lock(id) {
                     if let e = l.emergency, let challenge = e.challenge {
                         typing(challenge, issuedAt: e.issuedAt)
                     } else if l.emergency?.unlockAt != nil {
@@ -38,7 +39,7 @@ struct EmergencyView: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .presentationBackground(Theme.enamelDeep)
-        .interactiveDismissDisabled(model.lock?.emergency?.challenge != nil)
+        .interactiveDismissDisabled(model.lock(id)?.emergency?.challenge != nil)
     }
 
     private func choose(_ l: Lock) -> some View {
@@ -56,14 +57,15 @@ struct EmergencyView: View {
                     ForEach(Array(l.webDomains), id: \.self) { t in row(.web(t)) { Label(t) } }
                 }
 
-                Text(target == .everything
-                     ? "Ends the whole lock."
+                Text((target == .everything
+                     ? "Ends this lock."
                      : "Only this one unlocks. Everything else stays locked until the timer ends.")
+                     + (model.locks.count > 1 ? " Anything also in another lock stays locked until that one ends." : ""))
                     .font(.footnote).foregroundStyle(Theme.faint)
 
                 PrimaryButton(title: "Start typing") {
                     typed = ""
-                    model.emergencyStart(target)
+                    model.emergencyStart(id, target)
                     focused = true
                 }
             }

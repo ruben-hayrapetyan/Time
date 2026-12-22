@@ -10,8 +10,8 @@ settings:
     DEVELOPMENT_TEAM: J9SGR27W4A
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "6"
     TARGETED_DEVICE_FAMILY: "1"
 targets:
   Time:
@@ -22,6 +22,7 @@ targets:
       base:
         PRODUCT_NAME: Time
         PRODUCT_BUNDLE_IDENTIFIER: com.rubenhayrapetyan.time.phone
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: TimePhone/Time.entitlements
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Time
@@ -52,6 +53,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rubenhayrapetyan.time.phone.monitor
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Monitor/Monitor.entitlements
   TimeShield:
     type: app-extension
@@ -69,4 +71,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rubenhayrapetyan.time.phone.shield
+        TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_ENTITLEMENTS: Shield/Shield.entitlements

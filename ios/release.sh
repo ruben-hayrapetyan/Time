@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+# Xcode's export needs Apple's rsync; Homebrew's one ahead in PATH makes it fail with "Copy failed".
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 
 command -v xcodegen >/dev/null || { echo "Error: brew install xcodegen" >&2; exit 1; }
 xcodegen --quiet

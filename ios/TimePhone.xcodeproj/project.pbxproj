@@ -22,6 +22,7 @@
 		9FD24122E4BEA2C0C6EB0BAF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3688985F3DA24B6FC51D2CEC /* Theme.swift */; };
 		AA0E5A49E42AB72BA4EE8732 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AF0F912FCE30324B9AB9FB1 /* Engine.swift */; };
 		AE8A43967848C20D6D1A957C /* LockedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB69A593A6A4DF759A07869E /* LockedView.swift */; };
+		D7C6D062CE027C77A7A76BDB /* LocksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA3FC90D04DE7FC84EBBFB1 /* LocksView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +70,7 @@
 		6F604AB620762D820E64C90F /* TimeMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TimeMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		70358DC9825F21D5112B849D /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		7CE2F81961CEA8BCCA3E9E3C /* IdleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdleView.swift; sourceTree = "<group>"; };
+		9AA3FC90D04DE7FC84EBBFB1 /* LocksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocksView.swift; sourceTree = "<group>"; };
 		A9CC662B52CE4CD3A6956335 /* Monitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Monitor.entitlements; sourceTree = "<group>"; };
 		BE5CB588B4898A4646DC9F69 /* ShieldExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldExtension.swift; sourceTree = "<group>"; };
 		C048264F2242865C22801A12 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -88,6 +90,7 @@
 				37BE09D4FD6954BFF264C297 /* EmergencyView.swift */,
 				7CE2F81961CEA8BCCA3E9E3C /* IdleView.swift */,
 				CB69A593A6A4DF759A07869E /* LockedView.swift */,
+				9AA3FC90D04DE7FC84EBBFB1 /* LocksView.swift */,
 				3688985F3DA24B6FC51D2CEC /* Theme.swift */,
 				D12A308B7F5884CF93A2F89E /* Time.entitlements */,
 				2260CB5417D3327D5C2BBF37 /* TimeApp.swift */,
@@ -268,6 +271,7 @@
 				AA0E5A49E42AB72BA4EE8732 /* Engine.swift in Sources */,
 				06DDB9AC8BEFF3B8891C82D9 /* IdleView.swift in Sources */,
 				AE8A43967848C20D6D1A957C /* LockedView.swift in Sources */,
+				D7C6D062CE027C77A7A76BDB /* LocksView.swift in Sources */,
 				9FD24122E4BEA2C0C6EB0BAF /* Theme.swift in Sources */,
 				3E52E9BD33605EE668EFC1E1 /* TimeApp.swift in Sources */,
 			);
@@ -319,7 +323,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone.monitor;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -345,7 +349,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone;
 				PRODUCT_NAME = Time;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -361,7 +365,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone.monitor;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -377,7 +381,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone.shield;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -416,7 +420,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = J9SGR27W4A;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -436,7 +440,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -471,7 +475,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone;
 				PRODUCT_NAME = Time;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -510,7 +514,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = J9SGR27W4A;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -524,7 +528,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -548,7 +552,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.rubenhayrapetyan.time.phone.shield;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
