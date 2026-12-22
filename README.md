@@ -20,7 +20,7 @@
 ## What it does
 
 - **Toggle a block** to close that app on your Mac and block its websites in every browser.
-- **Lock** the blocks that are on for up to 7 days. Until the timer ends they can't be turned off, not by restarting and not by changing the clock.
+- **Lock** the blocks that are on for up to a year (pick a length or a date and time). Until the timer ends they can't be turned off, not by restarting and not by changing the clock.
 - **For your iPhone**, there's a separate [iPhone app](#iphone-app) that locks apps there with Apple's Screen Time API.
 - **Hard mode** (optional, up to 72 hours) takes away your admin rights for the length of the lock.
 - **Phone, Messages, and Calendar never lock**, so you can always be reached.
@@ -140,7 +140,8 @@ It prints the `timekeeper` password, the command that makes you an admin again, 
 `ios/` holds a separate Time app for iPhone that blocks apps with Apple's Screen Time API. It runs its own locks, separate from the Mac's:
 
 - Pick apps, categories, or websites with Apple's picker, choose 15 minutes to 7 days, and hold the button to lock. Locked apps show a shield instead of opening.
-- While a lock runs, apps can't be deleted and the clock has to stay on automatic. You can add apps and time, not remove them. The lock ends on time even with the app closed.
+- Run up to 10 locks at once, each with its own apps and timer (for example social apps for the week and games until tonight).
+- While a lock runs, the clock has to stay on automatic. You can add apps and time, not remove them. The lock ends on time even with the app closed.
 - The emergency unlock works like the Mac's: a 50-word passage typed by hand (no pasting, at least 90 seconds), then 20 minutes, for everything or one item.
 
 **Honest limit:** iOS lets you turn off Time's Screen Time access in Settings with Face ID, which drops the locks. Apple doesn't let an app block that on your own phone.

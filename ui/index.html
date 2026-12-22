@@ -38,9 +38,13 @@
           <span>Or set hours</span>
           <input type="number" id="customHours" min="0.25" step="0.25" inputmode="decimal" placeholder="3.5">
         </label>
+        <label class="custom-len">
+          <span>Or lock until</span>
+          <input type="datetime-local" id="untilAt">
+        </label>
         <label class="check">
           <input type="checkbox" id="hardMode">
-          <span><strong>Hard mode.</strong> Your Mac account loses admin rights until the timer ends, so you can't force-quit the blocker. Needs internet to start. Up to 72 hours.</span>
+          <span><strong>Hard mode.</strong> Your Mac account loses admin rights until the timer ends, so you can't force-quit the blocker. Needs internet to start. Up to 72 hours (other locks can run up to a year).</span>
         </label>
         <label class="check">
           <input type="checkbox" id="keepAfter">

@@ -74,7 +74,7 @@ const PRESETS = [
 ];
 
 const LIMITS = {
-  maxLockMinutes: 7 * 24 * 60,
+  maxLockMinutes: 365 * 24 * 60,
   maxHardLockMinutes: 72 * 60,
   emergencyMinTypingSeconds: 90,
   emergencyCooldownMinutes: 20,

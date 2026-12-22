@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const DURATIONS = [[30, '30 min'], [60, '1 h'], [120, '2 h'], [240, '4 h'], [480, '8 h'], [1440, '1 day']];
+const DURATIONS = [[30, '30 min'], [60, '1 h'], [120, '2 h'], [240, '4 h'], [480, '8 h'], [1440, '1 day'], [10080, '1 week'], [43200, '30 days']];
 
 let S = null;            // last status from the service
 let offset = 0;          // service's trusted time minus this browser's clock
@@ -39,16 +39,30 @@ async function act(path, body, okMsg) {
 
 function hms(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   const pad = (n) => String(n).padStart(2, '0');
+  if (d) return `${d}d ${pad(h)}:${pad(m)}:${pad(sec)}`;
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
 }
 
+// "Fri 5:00 PM" within the next week, "Fri, Jan 9, 5:00 PM" further out.
 function when(ms) {
-  return new Date(ms).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const far = Math.abs(ms - serverNow()) > 6 * 86400000;
+  return new Date(ms).toLocaleString([], far
+    ? { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...(new Date(ms).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }
+    : { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+
+// The end time picked in "Or lock until" (a local date and time), or null.
+function untilMs() {
+  const v = $('untilAt').value;
+  const t = v ? new Date(v).getTime() : NaN;
+  return Number.isFinite(t) ? t : null;
 }
 
 function lockMinutes() {
+  const until = untilMs();
+  if (until) return Math.max(0, Math.ceil((until - serverNow()) / 60000));
   const h = parseFloat($('customHours').value);
   return Number.isFinite(h) && h > 0 ? Math.round(h * 60) : chosen;
 }
@@ -77,9 +91,9 @@ function renderChips() {
     b.className = 'chip';
     b.type = 'button';
     b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(min === chosen && !$('customHours').value));
+    b.setAttribute('aria-checked', String(min === chosen && !$('customHours').value && !$('untilAt').value));
     b.textContent = label;
-    b.onclick = () => { chosen = min; $('customHours').value = ''; renderChips(); renderDial(); };
+    b.onclick = () => { chosen = min; $('customHours').value = ''; $('untilAt').value = ''; renderChips(); apply(S); };
     box.appendChild(b);
   }
 }
@@ -334,7 +348,7 @@ function renderLock() {
   }
   const on = S.blocks.some((b) => b.enabled);
   $('lockBtn').disabled = !on;
-  $('lockBtn').textContent = on ? `Lock for ${lockLabel()}` : 'Turn a block on to lock it';
+  $('lockBtn').textContent = on ? `Lock ${lockLabel()}` : 'Turn a block on to lock it';
   $('lockHint').textContent = on
     ? "While locked, nothing that's on can be turned off until the timer runs out."
     : 'Turn on at least one block below, then lock it.';
@@ -373,10 +387,14 @@ function renderEmergencyWait() {
   }
 }
 
+// "for 3 h", "for 2 days 4 h", or "until Fri, Jan 9, 5:00 PM".
 function lockLabel() {
+  const until = untilMs();
+  if (until) return `until ${when(until)}`;
   const m = lockMinutes();
-  const h = Math.floor(m / 60), mm = m % 60;
-  return h && mm ? `${h} h ${mm} min` : h ? `${h} h` : `${mm} min`;
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  const parts = [d && `${d} day${d > 1 ? 's' : ''}`, h && `${h} h`, mm && `${mm} min`].filter(Boolean);
+  return `for ${parts.join(' ') || '0 min'}`;
 }
 
 function apply(status) {
@@ -416,7 +434,14 @@ $('emCancel').onclick = $('emCancel2').onclick = () => act('/api/emergency/cance
 
 // ---------- lock controls ----------
 
-$('customHours').addEventListener('input', () => { renderChips(); apply(S); });
+$('customHours').addEventListener('input', () => { $('untilAt').value = ''; renderChips(); apply(S); });
+$('untilAt').addEventListener('input', () => {
+  $('customHours').value = '';
+  const t = untilMs();
+  if (t && t <= serverNow()) toast('Pick a time in the future.');
+  else if (t && lockMinutes() > S.limits.maxLockMinutes) toast('A lock can run up to a year.');
+  renderChips(); apply(S);
+});
 $('hardMode').addEventListener('change', (e) => {
   if (e.target.checked && lockMinutes() > S.limits.maxHardLockMinutes) toast('Hard mode is capped at 72 hours.');
 });
@@ -424,11 +449,11 @@ $('lockBtn').onclick = async () => {
   const hard = $('hardMode').checked;
   const label = lockLabel();
   const msg = hard
-    ? `Lock for ${label} in hard mode?\n\nYour account won't be an admin until it ends. The only early way out is the emergency unlock.`
-    : `Lock for ${label}?\n\nYou won't be able to turn these blocks off until it ends.`;
+    ? `Lock ${label} in hard mode?\n\nYour account won't be an admin until it ends. The only early way out is the emergency unlock.`
+    : `Lock ${label}?\n\nYou won't be able to turn these blocks off until it ends.`;
   if (!confirm(msg)) return;
   $('lockBtn').disabled = true;
-  await act('/api/lock', { minutes: lockMinutes(), hardMode: hard, keepAfter: $('keepAfter').checked }, `Locked for ${label}.`);
+  await act('/api/lock', { minutes: lockMinutes(), hardMode: hard, keepAfter: $('keepAfter').checked }, `Locked ${label}.`);
 };
 document.querySelectorAll('[data-extend]').forEach((b) => {
   b.onclick = () => act('/api/lock/extend', { minutes: +b.dataset.extend }, `Added ${b.textContent.slice(1)}.`);

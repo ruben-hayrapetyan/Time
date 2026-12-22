@@ -124,12 +124,15 @@ function fmt(ms) {
 
 let hardBusy = false;
 
+// "72 hours", "365 days".
+const spanText = (min) => (min >= 2 * 1440 ? `${Math.round(min / 1440)} days` : `${min / 60} hours`);
+
 async function startLock({ minutes, hardMode, keepAfter }) {
   minutes = Math.round(Number(minutes));
   if (!Number.isFinite(minutes) || minutes < 1) throw new UserError('Pick a duration.');
   if (lockActive()) throw new UserError('A lock is already running. You can extend it instead.');
   const max = hardMode ? cfg.LIMITS.maxHardLockMinutes : cfg.LIMITS.maxLockMinutes;
-  if (minutes > max) throw new UserError(`Longest allowed is ${max / 60} hours${hardMode ? ' in hard mode' : ''}.`);
+  if (minutes > max) throw new UserError(`Longest allowed is ${spanText(max)}${hardMode ? ' in hard mode' : ''}.`);
   const ids = enabledBlocks().map((b) => b.id);
   if (!ids.length) throw new UserError('Turn on at least one block first.');
   if (hardMode && !clock.synced) throw new UserError("Hard mode needs an internet connection to start (the timekeeper password is locked with drand). Try again once you're online.");
@@ -166,7 +169,7 @@ function extendLock(minutes) {
   if (!Number.isFinite(minutes) || minutes < 1) throw new UserError('Pick how long to extend by.');
   const max = state.lock.hard ? cfg.LIMITS.maxHardLockMinutes : cfg.LIMITS.maxLockMinutes;
   const endsAt = state.lock.endsAt + minutes * MIN;
-  if (endsAt - clock.now() > max * MIN) throw new UserError(`A lock can't run more than ${max / 60} hours from now.`);
+  if (endsAt - clock.now() > max * MIN) throw new UserError(`A lock can't run more than ${spanText(max)} from now.`);
   if (state.lock.hard) {
     // The timekeeper fallback password must not unlock before the new end time.
     return hard.rotateKeeper(endsAt).then(() => {
